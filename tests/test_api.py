@@ -4,14 +4,11 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
-import assemble
-import plain
-import split_listings
+from thirdparty_docpub import assemble, plain, split_listings
+from thirdparty_docpub.project import Project
 
 
 MODULE = '''from enum import Enum
@@ -109,13 +106,15 @@ class ApiTests(unittest.TestCase):
         return package / "impl.py"
 
     def listing(self, name, root):
-        generator = Path(__file__).resolve().parents[1] / "generators/listing.py"
-        return {"id": name, "type": "generated", "generator": str(generator),
+        return {"id": name, "type": "generated", "generator": "listing",
                 "args": [root, "--resolver", "python"], "targets": ["web"]}
 
     def assemble(self, target="web", select=None):
         with redirect_stderr(StringIO()), redirect_stdout(StringIO()):
+            project = Project(self.root, self.root / "manifest.yml", self.root / "out", self.build)
+            prepared = assemble.prepare(self.manifest, self.root, project=project, workspace=self.build / "inputs")
             return assemble.assemble(self.manifest, target, self.root, self.build, select=select,
+                                     prepared=prepared, project=project,
                                      split=split_listings.split if target == "web" else None)
 
     def test_public_inventory_and_attachment_round_trip(self):

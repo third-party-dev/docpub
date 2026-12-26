@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="126" viewBox="0 0 560 126">
+  <title>Parts of a field note label</title>
+  <rect x="16" y="16" width="528" height="62" rx="10" fill="#f7f3e9" stroke="#775827"/>
+  <g fill="#47351b" font-family="sans-serif">
+    <text x="40" y="55" font-size="23" font-weight="bold">wildlife:</text>
+    <text x="141" y="55" font-size="23">Two herons at the pond</text>
+    <text x="41" y="106" font-size="15">Topic</text>
+    <text x="142" y="106" font-size="15">Observation</text>
+  </g>
+  <path d="M40 85h81m20 0h260" fill="none" stroke="#775827" stroke-width="2"/>
+</svg>

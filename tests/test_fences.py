@@ -1,14 +1,11 @@
 """Code fences, boxes, and links to chapters of other books."""
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "engine"))
-import assemble
-import fences
 import lxml.html as LH
+
+from thirdparty_docpub import assemble, fences
 
 DUMP = ("00000000: 67 6f 6f 64 20 6d 6f 72 6e 69 6e 67 2c 20 79 6f  good morning, yo\n"
         "00000010: 3c 26                                            <&\n")

@@ -1,13 +1,13 @@
 # Publish pipeline content in Starlight
 
-From `docs/pipeline`, run:
+From the consuming project, run:
 
 ```sh
-./build.sh --targets astro
+docpub build --manifest docs/manifest.yml --targets astro
 ```
 
 The export contains one self-contained manual folder at
-`out/astro/src/content/docs/manual/`. Copy that whole folder into
+`outputs/docpub/astro/src/content/docs/manual/`. Copy that whole folder into
 `src/content/docs/` in your Starlight project. It contains the pages and an
 `_pipeline/` directory with HTML fragments, the Astro component, and images.
 Astro bundles the imported images when your site builds.
@@ -21,10 +21,10 @@ the setting.
 To publish under `src/content/docs/docs/name-of-manual/`, generate with:
 
 ```sh
-./build.sh --targets astro --astro-prefix docs/name-of-manual
+docpub build --manifest docs/manifest.yml --targets astro --astro-prefix docs/name-of-manual
 ```
 
-Copy `out/astro/src/content/docs/docs/name-of-manual/` into your site's
+Copy `outputs/docpub/astro/src/content/docs/docs/name-of-manual/` into your site's
 `src/content/docs/docs/`. Choose the final path when exporting so cross-page
 URLs match that path. The prefix uses lowercase slugs. For a site configured
 with `base: '/project'`, also pass `--astro-base /project`.
@@ -33,7 +33,7 @@ The export defaults to URLs without trailing slashes, matching
 `--astro-trailing-slash always`.
 
 The generator preserves the pipeline's heading and source line IDs. For example,
-with the default prefix a post can link to the first assignment of `best_guess`:
+with the default prefix a post can link to the reader declaration in the included fixture:
 
 ```markdown
 [Where the CLI sets `best_guess`](/manual/listing-file-charset-normalizer-cli-main-py#listing--charset-normalizer-cli-main-py-L235)
@@ -49,7 +49,7 @@ title: How the CLI writes its output
 
 import Comment from '../../../components/Comment.astro';
 import PipelineContent from '../manual/_pipeline/PipelineContent.astro';
-import listing from '../manual/_pipeline/listing-file-charset-normalizer-cli-main-py.html?raw';
+import listing from '../manual/_pipeline/listing-file-records-py.html?raw';
 
 <PipelineContent html={listing} />
 

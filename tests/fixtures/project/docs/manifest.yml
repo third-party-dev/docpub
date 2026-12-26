@@ -1,0 +1,28 @@
+title: Record Toolkit
+author: Documentation Team
+output: outputs/docpub
+parts:
+  - {id: guide, type: folder, src: guide}
+  - {id: reference, type: html, src: reference/options.html}
+  - id: api
+    type: api
+    provider: python
+    root: ../code
+    modules: [records]
+    source_part: listing
+    attachments:
+      - {owner: records.Reader.read, slot: tutorial, part: guide-overview-md}
+  - id: listing
+    type: generated
+    generator: listing
+    args: [../code]
+    targets: [web, astro]
+  - {id: epub-notes, type: md, src: reference/ebook.md, targets: [epub]}
+man:
+  - name: records
+    section: 7
+    title: Read records
+    select: [{part: reference}]
+info:
+  - name: records
+    include: [guide-overview-md, reference]

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="120" viewBox="0 0 560 120">
+  <title>From observation to labeled note</title>
+  <rect x="16" y="24" width="218" height="72" rx="10" fill="#eef7f1" stroke="#28634c"/>
+  <rect x="326" y="24" width="218" height="72" rx="10" fill="#eef7f1" stroke="#28634c"/>
+  <path d="M250 60h59m-12-9 12 9-12 9" fill="none" stroke="#28634c" stroke-width="3"/>
+  <g fill="#173f30" font-family="sans-serif" text-anchor="middle">
+    <text x="125" y="55" font-size="19">Observation</text>
+    <text x="125" y="77" font-size="14">First frost at the north gate</text>
+    <text x="435" y="55" font-size="19">Labeled note</text>
+    <text x="435" y="77" font-size="14">weather: First frost at the north gate</text>
+  </g>
+</svg>

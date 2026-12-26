@@ -1,0 +1,228 @@
+#!/bin/sh
+set -eu
+
+fail() {
+    printf 'docpub: %s\n' "$*" >&2
+    exit 2
+}
+
+usage() {
+    cat <<'HELP'
+Usage: docpub [--engine docker|podman] build [OPTIONS]
+       docpub [--engine docker|podman] image
+
+  --project-root DIR             Consuming project (default: current directory)
+  --manifest FILE                Manifest relative to the project (default: manifest.yml), or the NAME of a --manual
+  --manual NAME=DIR              A manual from another repository, relative to where you are; can be repeated
+  --out DIR                      Override the artifact destination
+  --build DIR                    Parent for per-run scratch space
+  --targets LIST                 Comma-separated output formats
+  --astro-prefix PATH            Starlight content path
+  --astro-base PATH              Starlight site base
+  --astro-trailing-slash MODE    never or always
+
+The wrapper runs docpub in an image, which it makes the first time and keeps as an archive in the cache, to work without
+a network: in $DOCPUB_CACHE, else $YANNT_CACHE, else the cache of the yannt workspace around this checkout, else
+~/.cache/docpub. `image` only gets the image, and prints the engine and its name. DOCPUB_REBUILD=1 makes it again.
+The native command is docpub-cli.
+HELP
+}
+
+usable() {
+    command -v "$1" >/dev/null 2>&1 && "$1" info >/dev/null 2>&1
+}
+
+engine=
+project=.
+manifest=manifest.yml
+out=
+work=
+targets=pdf,epub,web
+prefix=manual
+base=/
+slash=never
+action=
+manuals=
+while [ "$#" -gt 0 ]; do
+    arg=$1
+    shift
+    case "$arg" in
+        -h|--help) usage; exit 0 ;;
+        build|image) [ -z "$action" ] || fail "duplicate command $arg"; action=$arg; continue ;;
+        --*=*) option=${arg%%=*}; value=${arg#*=} ;;
+        --*) option=$arg; [ "$#" -gt 0 ] || fail "$option requires a value"; value=$1; shift ;;
+        *) fail "unexpected argument $arg" ;;
+    esac
+    [ -n "$value" ] || fail "$option requires a value"
+    case "$option" in
+        --engine) engine=$value ;;
+        --project-root) project=$value ;;
+        --manifest) manifest=$value ;;
+        --manual)
+            name=${value%%=*}
+            case "$name" in "$value"|''|*[!A-Za-z0-9_-]*) fail "--manual '$value': expected NAME=DIR" ;; esac
+            dir=$(realpath -e -- "${value#*=}" 2>/dev/null) && [ -f "$dir/manifest.yml" ] ||
+                fail "--manual '$value': expected NAME=DIR, with a manifest.yml in DIR"
+            manuals="$manuals$name=$dir
+" ;;
+        --out) out=$value ;;
+        --build) work=$value ;;
+        --targets) targets=$value ;;
+        --astro-prefix) prefix=$value ;;
+        --astro-base) base=$value ;;
+        --astro-trailing-slash) slash=$value ;;
+        *) fail "unknown option $option" ;;
+    esac
+done
+[ -n "$action" ] || fail "specify build (see --help)"
+case "$engine" in
+    '') if usable docker; then engine=docker; elif usable podman; then engine=podman
+        else fail "neither Docker nor Podman is usable"; fi ;;
+    docker|podman) usable "$engine" || fail "$engine was selected but is unavailable" ;;
+    *) fail "unsupported container engine $engine" ;;
+esac
+
+invoked=$(command -v "$0")
+script=$(realpath -- "$invoked")
+package=$(dirname -- "$(dirname -- "$script")")
+
+# The image is named after the content of the Dockerfile.
+image=localhost/docpub:$(sha256sum "$package/Dockerfile" | cut -c1-16)
+cache=${DOCPUB_CACHE:-${YANNT_CACHE:-}}
+if [ -z "$cache" ]; then
+    if [ -f "$package/../../repos.toml" ]; then cache=$(realpath -m -- "$package/../../cache")
+    else cache=${XDG_CACHE_HOME:-$HOME/.cache}/docpub; fi
+fi
+archive=$cache/images/docpub-${image##*:}.tar.gz
+have_image() { "$engine" image inspect "$image" >/dev/null 2>&1; }
+save_image() {
+    mkdir -p -- "$cache/images"
+    # A name of its own: several books may be built at the same time.
+    "$engine" save "$image" | gzip -1 > "$archive.$$.part"
+    mv -- "$archive.$$.part" "$archive"
+    printf 'Saved %s\n' "$archive" >&2
+}
+if [ -z "${DOCPUB_REBUILD:-}" ] && ! have_image && [ -f "$archive" ]; then
+    printf 'Loading %s\n' "$archive" >&2
+    "$engine" load -i "$archive" >&2
+fi
+if [ -n "${DOCPUB_REBUILD:-}" ] || ! have_image; then
+    "$engine" build -t "$image" - < "$package/Dockerfile" >&2
+    save_image
+elif [ ! -f "$archive" ]; then
+    save_image
+fi
+if [ "$action" = image ]; then
+    printf '%s %s\n' "$engine" "$image"
+    exit 0
+fi
+project=$(realpath -e -- "$project")
+[ -d "$project" ] || fail "project root is not a directory: $project"
+[ "$project" != / ] || fail "the filesystem root cannot be the project root"
+alone=
+IFS='
+'
+for manual in $manuals; do
+    [ "${manual%%=*}" != "$manifest" ] || alone=${manual#*=}
+done
+unset IFS
+if [ -n "$alone" ]; then
+    container_manifest=$manifest
+    manifest=$alone/manifest.yml
+else
+    case "$manifest" in
+        /*) manifest=$(realpath -e -- "$manifest") ;;
+        *) manifest=$(realpath -e -- "$project/$manifest") ;;
+    esac
+    case "$manifest" in
+        "$project"/*) container_manifest=/project/${manifest#"$project"/} ;;
+        *) fail "manifest must be inside the project root" ;;
+    esac
+fi
+
+check_mount_path() {
+    case "$1" in
+        *:*) fail "container bind paths cannot contain a colon: $1" ;;
+    esac
+}
+check_mount_path "$project"
+check_mount_path "$package"
+
+uid=$(id -u)
+gid=$(id -g)
+run_image() {
+    set -- -v "$package/src:/opt/docpub/src:ro" "$@"
+    if [ "$engine" = podman ] && [ "$uid" -ne 0 ]; then
+        "$engine" run --rm --userns keep-id --user "$uid:$gid" -e HOME=/tmp "$@"
+    else
+        "$engine" run --rm --user "$uid:$gid" -e HOME=/tmp "$@"
+    fi
+}
+
+normalize() {
+    case "$1" in
+        /*) realpath -m -- "$1" ;;
+        *) realpath -m -- "$project/$1" ;;
+    esac
+}
+
+# What both commands get: the manuals are mounted, and named to docpub.
+mount_manuals() {
+    command=$1
+    shift
+    IFS='
+'
+    for manual in $manuals; do
+        check_mount_path "${manual#*=}"
+        set -- -v "${manual#*=}:/manuals/${manual%%=*}:ro" "$@" --manual "${manual%%=*}=/manuals/${manual%%=*}"
+    done
+    unset IFS
+    "$command" "$@"
+}
+
+if [ -z "$out" ]; then
+    target=$(mount_manuals run_image -v "$project:/project:ro" "$image" destination \
+        --project-root /project --manifest "$container_manifest")
+    case "$target" in
+        /project/*) out=$(normalize "${target#/project/}") ;;
+        *) fail "invalid project destination returned by the publisher: $target" ;;
+    esac
+else
+    out=$(normalize "$out")
+fi
+
+validate_write_dir() {
+    check_mount_path "$1"
+    case "$manifest" in
+        "$1"|"$1"/*) fail "writable destination overlaps the manifest: $1" ;;
+    esac
+    case "$package" in
+        "$1"|"$1"/*) fail "writable destination overlaps the publisher: $1" ;;
+    esac
+    case "$1" in
+        "$package"|"$package"/*) fail "writable destination overlaps the publisher: $1" ;;
+    esac
+}
+mount_destination() {
+    case "$1" in
+        "$project"/*) printf '/project/%s\n' "${1#"$project"/}" ;;
+        *) printf '%s\n' "$2" ;;
+    esac
+}
+validate_write_dir "$out"
+target=$(mount_destination "$out" /artifacts)
+set -- -v "$project:/project:ro" -v "$out:$target:rw"
+if [ -n "$work" ]; then
+    work=$(normalize "$work")
+    validate_write_dir "$work"
+    case "$work/" in "$out/"*) fail "scratch directory overlaps output" ;; esac
+    case "$out/" in "$work/"*) fail "scratch directory overlaps output" ;; esac
+    scratch=$(mount_destination "$work" /scratch)
+    mkdir -p -- "$work"
+    set -- "$@" -v "$work:$scratch:rw" "$image" build --build "$scratch"
+else
+    set -- "$@" "$image" build
+fi
+mkdir -p -- "$out"
+mount_manuals run_image "$@" --project-root /project --manifest "$container_manifest" --out "$target" \
+    --targets "$targets" --astro-prefix "$prefix" --astro-base "$base" --astro-trailing-slash "$slash"

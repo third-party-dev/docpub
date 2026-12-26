@@ -1,0 +1,32 @@
+title: Field Notes
+subtitle: A small guide to labeling observations
+author: Docpub examples
+parts:
+  - id: guide
+    type: folder
+    src: content/guide
+  - id: reference
+    type: html
+    src: content/reference.html
+  - id: api
+    type: api
+    provider: python
+    root: src
+    modules: [field_notes]
+    source_part: source
+    attachments:
+      - {owner: field_notes.Note, slot: tutorial, part: guide-01-first-note-md}
+  - id: source
+    type: generated
+    title: Field Notes source
+    generator: listing
+    args: [src, --resolver, python]
+    numbered: false
+man:
+  - name: field-notes
+    section: 7
+    title: Label field notes
+    select: [{part: reference}]
+info:
+  - name: field-notes
+    include: [guide-01-first-note-md, reference]

@@ -1,7 +1,6 @@
 # Publish a source tree
 
-The listing generator publishes every regular file and symbolic link under its
-source root. Web and Astro give each file its own page and nest its directory
+The listing generator publishes the selected files under its source root. Web and Astro give each file its own page and nest its directory
 tree under the listing's collapsible sidebar entry. Open **Overview** in that
 entry to read the listing's introduction. PDF and EPUB include the same files
 in the combined listing.
@@ -15,14 +14,10 @@ patterns and reference records are relative to the source root.
   type: generated
   title: Project source
   intro: content/project-source.md
-  generator: generators/listing.py
+  generator: listing
   args:
-    - ../../my-project
+    - ../src
     - --gitignore
-    - --ignore-file
-    - .publishignore
-    - --ignore
-    - .git/
     - --ignore
     - build/
     - --config
@@ -40,9 +35,8 @@ default “Generated from” paragraph. Links and images in the introduction res
 relative to that file. The file index and source notice are still generated.
 Set these fields separately on each listing. Omitting them uses the defaults.
 
-The standard wrapper mounts the repository. The source directory must be
-available inside that mount. For trees outside the repository, use the Python
-build driver with the dependencies from `Dockerfile`.
+The source directory must be inside the consuming project. The project-root
+`.publishignore` applies before listing-specific options.
 
 ## File selection
 
@@ -56,13 +50,14 @@ Patterns support Git ignore syntax, including comments, `/`-anchored paths,
 Nested rules are relative to the directory containing them. Explicit ignore
 files and command-line patterns override these rules. Excluded directories are
 pruned, as Git does. To include a file beneath an excluded directory, first
-re-include its parent directory. All files, including dotfiles and Git metadata,
-are eligible unless excluded by these rules.
+re-include its parent directory. Listing-specific rules cannot restore files
+excluded by the project publishing rules.
 
 UTF-8 text is displayed with line anchors. Use `--encoding` for another encoding.
 Line endings are normalized for display. Files that cannot be decoded with that
 encoding, or contain binary control characters, get a page with their size and a
-download of the original bytes. Symbolic links get a page showing their target.
+download of the original bytes. A file symlink can contribute its bytes only
+when its target is an accepted file within the project.
 The generator does not traverse symbolic links to directories. Empty text files
 have one empty, anchored line.
 

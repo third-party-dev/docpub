@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thirdparty-docpub"
+version = "0.1.0"
+description = "Publish project documentation in multiple formats"
+requires-python = ">=3.10"
+dependencies = [
+    "griffe==1.15.0",
+    "Jinja2",
+    "lxml",
+    "markdown-it-py",
+    "mdit-py-plugins",
+    "pathspec>=0.12",
+    "Pygments",
+    "PyYAML",
+    "tinycss2>=1.4",
+]
+
+[project.optional-dependencies]
+pdf = ["WeasyPrint"]
+test = ["pypdf"]
+
+[project.scripts]
+docpub-cli = "thirdparty_docpub.build:main"
+
+[tool.setuptools.package-data]
+thirdparty_docpub = ["templates/*", "themes/*"]

@@ -10,9 +10,7 @@ from pathlib import Path
 
 from lxml import html
 
-GENERATORS = Path(__file__).resolve().parents[1] / 'generators'
-sys.path.insert(0, str(GENERATORS))
-from source_tree import discover
+from thirdparty_docpub.source_tree import discover
 
 
 class ListingTests(unittest.TestCase):
@@ -30,7 +28,7 @@ class ListingTests(unittest.TestCase):
         path.write_text(content, encoding='utf-8')
 
     def generate(self, *options, success=True):
-        result = subprocess.run([sys.executable, str(GENERATORS / 'listing.py'), 'tree',
+        result = subprocess.run([sys.executable, '-m', 'thirdparty_docpub.listing', 'tree',
                                  '--root', str(self.root), '--out', str(self.output),
                                  '--symbols', str(self.root / 'symbols.json'), *options],
                                 text=True, capture_output=True)

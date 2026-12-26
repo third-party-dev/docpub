@@ -1,0 +1,6 @@
+status = "primary"
+description = "Publishes a project's documentation: web, Astro, PDF, EPUB, man and Info (its command is docpub)"
+languages = ["python"]
+
+[commands]
+test = "./run-tests.sh"

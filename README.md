@@ -1,35 +1,78 @@
-# Build the manual
+# Docpub
 
-From this directory, run the sample or the pparse pilot. The wrappers pass
-options to the same builder and mount the repository so manifests can refer to
-source files and chapters outside this directory. Running `build.sh` without
-arguments builds the sample web output and the `docs/name-of-manual` Astro
-export.
+Docpub assembles a project's Markdown, HTML, generated source listings and API reference into static web, Astro/Starlight export, PDF, EPUB, man or GNU Info. A project owns its manifest, authored content and output location. Docpub ships its own renderers, generators, templates and default theme.
 
-```sh
-./build-sample.sh --targets pdf,epub,web,man,info --out out/sample
-./build.sh --manifest pilot/manifest.yml --targets web,astro,pdf,epub,man,info \
-  --astro-prefix docs/pparse --astro-base /project --out out/pparse
+## Try the example
+
+[Field Notes](examples/field-notes/README.md) is a complete sample project with Markdown and HTML chapters, local images, a generated API reference, and a source listing.
+
+## Publish a project
+
+Keep `.publishignore` at the project root. The manifest can live in the root or in a directory such as `docs/`.
+
+```text
+project/
+  .publishignore
+  docs/
+    manifest.yml
+    guide/
+      10-overview.md
+    reference/
+      options.html
+  outputs/
 ```
 
-See the [pilot report](pilot/README.md) for coverage and migration findings.
-The pilot expects the existing pparse checkout at `packages/thirdparty_pparse`
-in the repository. If building outside Docker, use Python with lxml, PyYAML,
-Jinja2, markdown-it-py, mdit-py-plugins, Griffe 1.15, Pygments and pathspec.
-PDF uses WeasyPrint. The sample's source listings also use GNU Global.
-Man and Info need `mandoc` and `makeinfo`, respectively.
-
-```sh
-python3 engine/build.py --manifest pilot/manifest.yml \
-  --targets web,astro,pdf,epub,man,info --out out/pparse
-python3 -m unittest discover -s tests -v
-python3 tests/verify_outputs.py out/sample
-python3 tests/verify_outputs.py out/pparse --pilot
+```yaml
+title: Project Manual
+output: outputs/docpub
+parts:
+  - {id: guide, type: folder, src: guide}
+  - {id: options, type: html, src: reference/options.html}
 ```
 
-The output checks use pypdf and EPUBCheck. See [Astro export](ASTRO.md) for
-the receiving site's base path, trailing-slash settings and middleware. See
-[Source listings](SOURCE-LISTINGS.md) for filtering and resolver options.
+Run the container wrapper from the Docpub checkout, or add its `bin/` to PATH.
+
+```sh
+docpub build --project-root /path/to/project --manifest docs/manifest.yml --targets web,epub
+docpub --engine podman build --project-root /path/to/project --manifest docs/manifest.yml \
+  --targets astro --out /path/to/site/dist/imports
+```
+
+The wrapper needs a POSIX shell, GNU `realpath`, and a usable local Docker or Podman installation. It makes an image with what Docpub needs the first time, and runs this checkout in it: a change of Docpub needs no new image. The image is kept as an archive in a cache, so that later work, and another computer that gets the archive, needs no network: `$DOCPUB_CACHE`, else `$YANNT_CACHE`, else the cache of the yannt workspace around this checkout, else `~/.cache/docpub`. `docpub image` only gets the image; `DOCPUB_REBUILD=1` makes it again. Explicit `--engine docker` or `--engine podman` selects that engine. With no selection, it tries usable Docker first and then usable Podman. Input is mounted read-only, with separate writable artifact and optional scratch mounts. Podman uses the invoking user's ID mapping when run rootless. The image includes the renderer dependencies and fonts.
+
+Run natively with `docpub-cli` after installing the package from the checkout into your Python environment.
+
+```sh
+python -m pip install /path/to/docpub
+docpub-cli build --project-root /path/to/project --manifest docs/manifest.yml --targets web,epub
+```
+
+Native operation uses the Python environment and PATH you provide. The tool runs without Docker or Podman. The checkout is the distribution source.
+
+### Native dependencies
+
+| Use | Dependencies |
+| --- | --- |
+| Core publisher | Python 3.10+, Griffe 1.15, Jinja2, lxml, markdown-it-py, mdit-py-plugins, pathspec, Pygments, PyYAML and tinycss2. The Python package metadata declares these. |
+| PDF | The `pdf` extra supplies WeasyPrint. Its platform dependencies include Pango, HarfBuzz and fontconfig, with appropriate fonts. The container has DejaVu, Liberation, Vollkorn, STIX, Inter and JetBrains Mono. |
+| GNU Global listing resolver | `gtags` and `global` on PATH. Python listings can use the built-in Python resolver. |
+| man and Info | `mandoc` and `makeinfo`, respectively, on PATH. Use a complete Texinfo installation with its Perl dependencies. |
+| Astro export | Core publisher. Building the exported content into a site uses the receiving site's Astro/Starlight toolchain. See [Astro export](ASTRO.md). |
+| Maintainer verification | Git for source-discovery parity, pypdf for structural PDF checks, and EPUBCheck for EPUB validation. |
+
+### Paths, filtering and output
+
+- `--project-root` sets the consuming project. `--manifest` and relative `--out` paths use that root. An explicit `--out` may point to another checkout. Manifest `output` must stay inside the project, defaults to `outputs/docpub`, and can be overridden with `--out`.
+- Part sources, API roots, attachments, custom themes and generator inputs use paths relative to the manifest directory. Local assets resolve from the file that refers to them first, with manifest-directory and manifest `assets/` fallbacks. Site routes in anchor links may be root-relative. Folder parts recursively expand Markdown and HTML in lexical path order. Their IDs include the folder part ID and the slug of the relative filename, including its extension, for example `guide-10-overview-md`. Use explicit part entries for custom order or IDs.
+- Project-root `.publishignore` uses gitignore-style patterns relative to the project root. It applies to explicit and discovered content, including local assets, themes, source listings, API extraction and generator inputs. Ignored discoveries are omitted, and an ignored required reference stops the build with a diagnostic. Listing-specific rules can narrow the selection further. Links through symlinks cannot bypass the project filter. Folder discovery skips directory symlinks. Output and scratch are excluded from content discovery.
+- Requested outputs are rendered in a private per-run workspace before publication. The destination keeps ownership metadata in `.docpub-outputs.json`. Rebuilds replace files owned by each selected target and remove that target's stale files. Unrelated files are preserved, and an existing unowned file at an artifact path is an error. Failed renders leave prior artifacts intact. A destination lock serializes publication. When `--build DIR` is set, the per-run workspace is retained under that directory for debugging.
+- The default targets are PDF, EPUB and web. Select `man` or `info` when the manifest declares the corresponding output entries. The [sample fixture](tests/fixtures/project/docs/manifest.yml) configures all six targets.
+
+### Generated content
+
+Use `type: generated` with `generator: listing` and the source directory as the first argument. See [source listings](SOURCE-LISTINGS.md) for highlighting and resolver options. `type: api` supports the static Python provider and versioned JSON provider. The test fixture shows how an API record links to an authored tutorial and source listing. See [API and POSIX entries](MANIFEST.md) for provider records, attachments, and man and Info selectors.
+
+A custom generator is a trusted project Python script. Declare its file and directory inputs in `inputs`. Docpub supplies a filtered workspace, retaining the paths relative to the manifest directory, and the existing `--root`, `--out` and `--symbols` arguments. Use the filtered paths for all declared inputs. This is a publishing filter and does not sandbox a project script. Run authored HTML and scripts only from projects you trust.
 
 ## Mark up code, dumps and boxes
 
@@ -49,7 +92,7 @@ A block quote that begins with `**The question.**`, `**Rule.**` (or `**Rule 3.**
 `box-aside` and `box-story`.
 
 `theme` in the manifest styles every target. Put `@page` rules and other print styling in a file
-of its own and name it in `print_theme`: EPUB checkers reject them. Both paths are relative to `--root`.
+of its own and name it in `print_theme`: EPUB checkers reject them. Both paths are relative to the manifest.
 
 ## Share chapters between books
 
@@ -63,8 +106,8 @@ A manual that lives elsewhere is a folder with a `manifest.yml` and the chapters
 relative to your current directory. The folder is mounted read-only:
 
 ```sh
-./build.sh --manual unipath=/path/to/unipath/docs/manual --manifest ../manual-next/bible.yml --targets pdf
-./build.sh --manual unipath=/path/to/unipath/docs/manual --manifest unipath --targets pdf    # that manual alone
+docpub build --manual unipath=/path/to/unipath/docs/manual --manifest docs/bible.yml --targets pdf
+docpub build --manual unipath=/path/to/unipath/docs/manual --manifest unipath --targets pdf    # that manual alone
 ```
 
 A manifest takes it in by name, whole or in pieces:
@@ -78,123 +121,16 @@ parts:
 
 Without `parts` an entry takes everything that isn't in `skip`. IDs get the name in front (`unipath-why`), so that two manuals can use the
 same ones. Only `md` and `html` parts can be taken in. A part that no entry mentions stops the build, and so does a manifest that
-needs a manual when there's no `--manual` for it. Themes come from `--root`, also for a manual that is built alone.
+needs a manual when there's no `--manual` for it. A manual that is built alone takes its
+`theme` and `print_theme` from the project, as if its folder were in the project root. The `.publishignore` in the folder of a manual is for
+that manual; the one of the project is not.
 
-## Author an API collection
+## Verify the publisher
 
-An API part expands in place into a collection index, the selected modules
-and one page per class. Each class page starts with its purpose, bases and
-tutorial links. A grouped inventory links to declaration details. Source
-jumps use the file and line from that build. The member's public fragment
-depends on its declaration name and containing class.
+`./run-tests.sh` runs the tests in the image. Or install `.[pdf,test]` from a checkout and the relevant native tools, then run:
 
-```yaml
-parts:
-  - {id: guide, type: md, src: guides/reading.md}
-  - id: api
-    type: api
-    provider: python
-    root: ../src
-    modules: [toolkit]
-    source_part: listing
-    attachments:
-      - {owner: toolkit.Reader, slot: tutorial, part: guide}
-      - {owner: toolkit.Reader.read, slot: brief, src: api/read-brief.md}
-      - {owner: toolkit.Reader.read, slot: example, src: api/read-example.html}
-  - id: listing
-    type: generated
-    generator: generators/listing.py
-    args: [../src, --resolver, python]
-    targets: [web]
+```sh
+python -m unittest discover -s tests -v
 ```
 
-Paths in part definitions are relative to the manifest. Surrounding layout
-templates and themes come from the builder's `--root`. Python uses static
-Griffe extraction, selects module exports from `__all__` when present, and
-records public declarations and aliases. Declare additional modules in
-`modules` to publish their classes and link to their API. Undocumented members
-remain in the inventory, and the build reports missing briefs with their
-source locations. Base declarations outside the collection appear by name.
-
-Write `[read a record](api:toolkit.Reader.read)` in Markdown or use the same
-URL in an HTML link. Re-exports resolve to their canonical declaration. If
-multiple collections expose a name, qualify it as
-`api:api:toolkit.Reader.read`, where the second `api` is the part ID. A source
-listing can use a different root from the provider as long as both point to
-the same file. Source pages link back to the API where a declaration is
-published. When the file or listing is filtered, readers see its path and
-line.
-
-Use `brief`, `explanation`, `example` and `tutorial` slots for authored content.
-One brief overrides the extracted summary while the original body remains.
-Other files render in manifest order within each slot. A tutorial can link
-to a manual part or embed a file. Relative Markdown and HTML links resolve
-from the attachment or chapter directory. Use `@part#anchor` for an explicit
-manual destination, and `sym:name` for a source symbol. Known parts omitted
-from an output leave readable link text. Unknown parts and fragments,
-duplicate IDs, ambiguous API identities and stale attachment owners fail
-the build.
-
-Local `img[src]` assets resolve from their authored file first, then the
-manifest directory or its `assets/` subdirectory. Asset files are published
-by basename, and two different files sharing that name cause a build error
-with both paths. Source listing downloads also use this asset mapping. In
-EPUB, binary downloads are shown by filename.
-
-## Supply records from another provider
-
-An external provider can generate a JSON file and use `provider: json` with
-`records: generated/api.json` in its API part. The record file path is relative
-to the manifest. Its optional `root` sets the location of source spans and
-media, defaulting to the manifest directory. Both providers use the same
-versioned record structure.
-
-```json
-{
-  "version": 1,
-  "records": [
-    {"id": "toolkit", "name": "toolkit", "kind": "module", "docstring": "Read records."},
-    {
-      "id": "toolkit.Reader",
-      "name": "Reader",
-      "kind": "class",
-      "owner": "toolkit",
-      "signatures": ["class Reader"],
-      "brief": "Read records from a stream.",
-      "body": [{"markdown": "Reader advances when it reads a record."}],
-      "source": {"path": "toolkit.py", "line": 8, "end_line": 26}
-    }
-  ],
-  "aliases": {"toolkit.RecordReader": "toolkit.Reader"}
-}
-```
-
-Supply one `id`, `name` and `kind` per declaration. Non-module records also
-supply the canonical `owner`. Use `class`, `method`, `function`, `property`,
-`attribute`, `constant`, `enum-value` or `type alias` to select a named group.
-Additional kinds appear under Declarations. Optional fields include
-`signatures`, `annotation`, `default`, `bases` (objects with `id` and `name`),
-`inherited` (canonical IDs), `overrides` (member names mapped to canonical
-IDs), `brief`, `docstring`, `body`, `source` and `media`. Body blocks can
-contain a `title` and `markdown`, or `items` with `name`, `type`, `default`
-and Markdown `description`. A media record supplies a root-relative image
-`src`, `targets`, a text equivalent in `alt`, and an optional `caption`.
-Portable targets use the text equivalent where the image is unavailable.
-Unknown record versions and missing text equivalents fail before rendering.
-
-## Select POSIX output
-
-The sample and pilot both configure `man:` and `info:` entries. Man entries
-select whole parts or a namespaced heading such as `guide--options`.
-Selecting an API member group also includes the corresponding member details.
-Use `name`, `section` and `title` for each man page, with optional `date`,
-`source`, `see_also` and `out`. Links to another selected man page give its
-name and section and appear in SEE ALSO.
-
-Info uses `name`, optional `title` and `out`, and `include: all` or a list of
-part IDs. Use `exclude_parts` to omit known parts. Generated parts are omitted
-from `include: all` unless they explicitly target Info. Links resolve to
-nodes and anchors, and API declarations appear in the function index.
-Use `dir_category` and `dir_entry` to supply installation metadata.
-Both renderers preserve a plain text equivalent of authored images and
-check their output using the target's native tooling.
+The test fixture is a small independent project. The checks inspect text, HTML and EPUB structure, local links, PDF bookmarks and annotations, POSIX output and asset bytes. No visual or multimodal tooling is required.
