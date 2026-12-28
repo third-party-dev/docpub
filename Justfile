@@ -1,7 +1,7 @@
 # The recipes of docpub. It needs no build: bin/docpub makes its image the first time, or takes it from the cache.
 
 default:
-    @../../do --list
+    @./do --list
 
 test *modules:
     ./run-tests.sh {{modules}}
