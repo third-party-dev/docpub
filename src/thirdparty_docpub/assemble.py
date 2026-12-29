@@ -21,6 +21,7 @@ from .fences import highlight, mark_boxes
 HEAD = ("h1", "h2", "h3", "h4", "h5", "h6")
 TARGET_ONLY = {"pdf": "print-only", "web": "web-only", "astro": "web-only", "epub": "epub-only",
                "man": "man-only", "info": "info-only"}
+PART_OPENER = "part-opener"
 ALL_ONLY = set(TARGET_ONLY.values())
 ERRORS = []
 
@@ -380,8 +381,20 @@ def collect_assets(part, book, root):
             err(f"[{location}] missing asset {src}")
 
 
+def opens_part(part):
+    """Whether this page begins a part of the book: its title has the class part-opener."""
+    return any(has_class(h, PART_OPENER) for h in part.root.iter("h1"))
+
+
 def build_outline(book):
     counters = [0] * 6
+    # With number_parts, the pages that begin a part count 1, 2, 3, and the chapters after each of them 1.1, 1.2.
+    by_parts = book.meta.get("number_parts", False)
+    if not isinstance(by_parts, bool):
+        raise ValueError("number_parts must be true or false")
+    count = 0
+    within = None  # the number of the part that this page is in
+    grouped = False  # whether it is in one
     depths = {}
     for part in book.parts:
         depth = depths.get(part.spec.get("api_parent"), -1) + 1
@@ -389,6 +402,14 @@ def build_outline(book):
         if part.kind == "api-page":
             part.root.set("data-api-depth", str(min(depth, 3)))
         first_title = None
+        opener = by_parts and opens_part(part)
+        if opener:
+            count += part.numbered
+            within, grouped = str(count) if part.numbered else None, True
+            counters = [0] * 6
+        elif grouped:
+            add_class(part.root, "in-part")
+        below = int(grouped and not opener)
         for h in part.root.iter(*HEAD):
             lvl = int(h.tag[1])
             text = h.text_content().strip()
@@ -400,11 +421,18 @@ def build_outline(book):
             if first_title is None:
                 first_title = h.get("data-toc")
             num = ""
-            if part.numbered and not has_class(h, "unnumbered") and lvl <= book.meta.get("number_depth", 3):
-                counters[lvl - 1] += 1
-                for j in range(lvl, 6):
-                    counters[j] = 0
-                num = ".".join(str(c) for c in counters[:lvl] if c)
+            if part.numbered and not has_class(h, "unnumbered") and lvl <= (1 if opener else book.meta.get("number_depth", 3)):
+                if opener:
+                    num = within
+                else:
+                    counters[lvl - 1] += 1
+                    for j in range(lvl, 6):
+                        counters[j] = 0
+                    num = ".".join(str(c) for c in counters[:lvl] if c)
+                    if by_parts and within is None:
+                        err(f"[{part.id}] number_parts: this numbered page is in no numbered part")
+                    elif by_parts:
+                        num = f"{within}.{num}"
                 span = LH.Element("span", {"class": "secnum"}); span.text = num; span.tail = " " + (h.text or "")
                 h.text = None; h.insert(0, span)
             else:
@@ -414,7 +442,7 @@ def build_outline(book):
                 add_class(h, "no-bookmark")
             book.outline.append(dict(level=lvl, id=h.get("id"), num=num, title=h.get("data-toc"),
                                      skip=skip, part=part.id,
-                                     api=part.kind == "api-page", book_level=lvl + depth))
+                                     api=part.kind == "api-page", book_level=lvl + depth + below, below=below))
         if not part.title:
             part.title = first_title or part.id
 
@@ -589,7 +617,8 @@ def toc_html(book, ext=None, current=None, flat=True):
     lines = ['<ol class="toc-list">']
     for o in items:
         n = f'<span class="num">{o["num"]}</span> ' if o["num"] else ""
-        lines.append(f'<li class="toc-l{o["book_level"]}"><a href="{href(o)}">{n}{_esc(o["title"])}</a></li>')
+        chapter = " toc-chapter" if o["level"] == 1 and o["below"] else ""
+        lines.append(f'<li class="toc-l{o["book_level"]}{chapter}"><a href="{href(o)}">{n}{_esc(o["title"])}</a></li>')
     lines.append("</ol>")
     return "\n".join(lines)
 

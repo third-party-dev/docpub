@@ -10,6 +10,8 @@ nav.side ol,.toc-list{list-style:none;margin:0;padding:0}
 nav.side li{padding:.15em 0}
 nav.side .toc-list > .sidebar-part:not(:first-child){margin-block-start:.7em}
 .toc-list .toc-l2{padding-left:1.2em}
+.toc-list .toc-l3{padding-left:2.4em}
+.toc-list .toc-chapter{font-weight:600}
 .toc-list a:hover{text-decoration:underline}
 .toc-list ul{list-style:none;padding-left:1em}
 nav.side :is(a, summary) {

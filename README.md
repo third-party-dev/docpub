@@ -103,6 +103,12 @@ The sidebar folds: a part, its chapters, their sections. At first only the curre
 opened stays so from page to page, as does the position. A page whose title is `<h1 class="part-opener">` begins a part, and the pages up to the next one belong to it. A
 manifest without such pages has its chapters at the top level.
 
+## Numbers for parts and chapters
+
+`number_parts: true` in the manifest counts the pages that begin a part: 1, 2, 3. The chapters of a part have its number in front, 1.1, 1.2, and begin again at 1 in the next. The contents
+and the bookmarks of the PDF then have the chapters below their part. A page with `numbered: false` has no number, as usual, but a numbered page has to be in a numbered part.
+How many levels of headings in a chapter get a number is still what `number_depth` says.
+
 ## The date and the revision
 
 The footer of the web pages, the title page of the PDF and the one of the EPUB say on which day the book was built, and from which commit of each repository that has chapters

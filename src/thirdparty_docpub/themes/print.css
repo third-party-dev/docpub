@@ -15,6 +15,8 @@ nav.toc{page:front;break-after:page}
 .toc-list li{margin:0;padding:.1em 0}
 .toc-list .toc-l1{margin-top:.7em;font:700 1em var(--sans)}
 .toc-list .toc-l2{padding-left:1.4em}
+.toc-list .toc-l3{padding-left:2.8em}
+.toc-list .toc-chapter{margin-top:.35em;font:600 .92em var(--sans)}
 .toc-list a{color:inherit}
 .toc-list a::after{content:leader('.') target-counter(attr(href),page)}
 .toc-list .num{color:var(--muted);margin-right:.3em}
@@ -22,6 +24,9 @@ section.part{break-before:page}
 h1{string-set:chap attr(data-running),sect "";bookmark-level:1;break-after:avoid;margin-top:0}
 h2{string-set:sect attr(data-running);bookmark-level:2;break-after:avoid}
 h3{bookmark-level:3;break-after:avoid}
+.in-part h1:not(.no-bookmark){bookmark-level:2}
+.in-part h2:not(.no-bookmark){bookmark-level:3}
+.in-part h3:not(.no-bookmark){bookmark-level:4}
 h4,h5,h6{bookmark-level:none;break-after:avoid}
 .no-bookmark{bookmark-level:none}
 .no-running{string-set:none}

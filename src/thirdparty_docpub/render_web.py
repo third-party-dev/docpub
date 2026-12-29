@@ -1,11 +1,10 @@
 import os, shutil
 from html import escape
 from jinja2 import Template
-from .assemble import serialize, toc_html, toc_entries, retarget
+from .assemble import opens_part, serialize, toc_html, toc_entries, retarget
 from .render_pdf import read, theme_css
 
 
-PART_OPENER = "part-opener"
 TOOLS = ('<div class="side-tools" hidden><button type="button" data-fold="all">Fold all</button>'
          '<button type="button" data-fold="none">Unfold all</button></div>')
 
@@ -46,11 +45,6 @@ def source_tree(part, pages, current, headings):
     sections = "".join(f'<li><a href="{part.id}.html#{heading["id"]}">{escape(heading["title"])}</a></li>'
                        for heading in headings if heading["level"] > 1)
     return fold(part.id, escape(part.title), overview + sections + content, active), active
-
-
-def opens_part(part):
-    """Whether this page begins a part of the book: its title has the class part-opener."""
-    return any(PART_OPENER in (h.get("class") or "").split() for h in part.root.iter("h1"))
 
 
 def sidebar_html(book, current=None):
@@ -110,7 +104,8 @@ def sidebar_html(book, current=None):
             rows.append(inner.replace('class="side-chapter"', 'class="sidebar-part"'))
             continue
         active = opener.id == current or any(contains_current for _, contains_current in chapters)
-        title = link(opener, escape(opener.title))
+        own = headings.get(opener.id)
+        title = link(opener, label(own[0]) if own else escape(opener.title))
         rows.append(f'<li class="sidebar-part side-group">{fold("part:" + opener.id, title, inner, active, "ol") if inner else title}</li>')
     return TOOLS + '<ol class="toc-list">' + "".join(rows) + "</ol>"
 

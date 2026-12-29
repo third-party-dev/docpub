@@ -58,6 +58,29 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual([d.get("data-key") for d in side.iter("details")], ["a", "b"])
         self.assertEqual(len(side.xpath('.//li[@class="sidebar-part"]')), 4)
 
+    def number_parts(self, more=""):
+        manifest = BOOK["manifest.yml"].format(more="number_parts: true\n") + more
+        (self.dir / "manifest.yml").write_text(manifest.replace("src: part.md, numbered: false", "src: part.md"))
+        (self.dir / "part2.md").write_text('<h1 class="part-opener">Part two</h1>\n\n## Inside\n')
+        (self.dir / "c.md").write_text("# Third\n\n## Below\n")
+
+    def test_numbers_of_parts(self):
+        self.number_parts("  - {id: part-two, type: md, src: part2.md}\n  - {id: c, type: md, src: c.md}\n")
+        out = self.build("web,llms,epub")
+        side = html.parse(str(out / "web/a.html")).getroot().find_class("side")[0]
+        self.assertEqual([a.text_content() for a in side.iter("a")],
+                         ["About", "1 Part one", "1.1 First", "Twice", "Twice", "1.2 Second", "A table", "2 Part two", "2.1 Third", "Below"])
+        home = html.parse(str(out / "web/index.html")).getroot().xpath('//main//ol[@class="toc-list"]/li')
+        self.assertEqual([li.get("class") for li in home if not li.text_content().startswith("Inside")],
+                         ["toc-l1", "toc-l1", "toc-l2 toc-chapter", "toc-l3", "toc-l3", "toc-l2 toc-chapter", "toc-l3", "toc-l1", "toc-l2 toc-chapter", "toc-l3"])
+        self.assertIn("- [1. Part one](#1-part-one)\n- [1.1. First](#11-first)\n", (out / "llms-full.txt").read_text())
+
+    def test_a_numbered_page_outside_of_a_part(self):
+        self.number_parts()
+        manifest = (self.dir / "manifest.yml").read_text()
+        (self.dir / "manifest.yml").write_text(manifest.replace("src: part.md", "src: part.md, numbered: false"))
+        self.assertIn("[a] number_parts: this numbered page is in no numbered part", self.build("web", success=False))
+
     def test_one_file(self):
         text = (self.build("llms") / "llms-full.txt").read_text()
         for part in (
