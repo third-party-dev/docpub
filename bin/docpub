@@ -24,7 +24,7 @@ Usage: docpub [--engine docker|podman] build [OPTIONS]
 The wrapper runs docpub in an image, which it makes the first time and keeps as an archive in the cache, to work without
 a network: in $DOCPUB_CACHE, else $YANNT_CACHE, else the cache of the yannt workspace around this checkout, else
 ~/.cache/docpub. `image` only gets the image, and prints the engine and its name. DOCPUB_REBUILD=1 makes it again.
-The native command is docpub-cli.
+Installed with pip, docpub has the same command without a container: README.md.
 HELP
 }
 

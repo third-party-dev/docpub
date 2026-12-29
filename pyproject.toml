@@ -24,7 +24,8 @@ pdf = ["WeasyPrint"]
 test = ["pypdf"]
 
 [project.scripts]
-docpub-cli = "thirdparty_docpub.build:main"
+docpub = "thirdparty_docpub.build:main"
+docpub-cli = "thirdparty_docpub.build:main"  # its older name
 
 [tool.setuptools.package-data]
 thirdparty_docpub = ["templates/*", "themes/*"]

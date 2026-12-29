@@ -30,7 +30,10 @@ parts:
   - {id: options, type: html, src: reference/options.html}
 ```
 
-Docpub is a tool of the environment: a project calls `docpub` and doesn't assume where it is. `./do install` in the checkout links it into `~/.local/bin` (`./do install DIR` elsewhere). The program finds its checkout through the link.
+Docpub is a tool of the environment: a project calls `docpub`, and whoever calls the project sees to it that `docpub` is there and works. There are two ways, with the same command and the same options:
+
+- **The wrapper `bin/docpub`** runs in a container and needs only Docker or Podman. `./do install` in the checkout links it into `~/.local/bin` (`./do install DIR` elsewhere). The program finds its checkout through the link.
+- **The Python package**, for an environment that has what docpub needs, such as one made from the [Dockerfile](Dockerfile): `pip install` it from the checkout.
 
 ```sh
 docpub build --project-root /path/to/project --manifest docs/manifest.yml --targets web,epub
@@ -40,11 +43,11 @@ docpub --engine podman build --project-root /path/to/project --manifest docs/man
 
 The wrapper needs a POSIX shell, GNU `realpath`, and a usable local Docker or Podman installation. It makes an image with what Docpub needs the first time, and runs this checkout in it: a change of Docpub needs no new image. The image is kept as an archive in a cache, so that later work, and another computer that gets the archive, needs no network: `$DOCPUB_CACHE`, else `$YANNT_CACHE`, else the cache of the yannt workspace around this checkout, else `~/.cache/docpub`. `docpub image` only gets the image; `DOCPUB_REBUILD=1` makes it again. Explicit `--engine docker` or `--engine podman` selects that engine. With no selection, it tries usable Docker first and then usable Podman. Input is mounted read-only, with separate writable artifact and optional scratch mounts. Podman uses the invoking user's ID mapping when run rootless. The image includes the renderer dependencies and fonts.
 
-Run natively with `docpub-cli` after installing the package from the checkout into your Python environment.
+Run natively after installing the package from the checkout into your Python environment. Only `--engine` and the command `image` belong to the wrapper alone.
 
 ```sh
 python -m pip install /path/to/docpub
-docpub-cli build --project-root /path/to/project --manifest docs/manifest.yml --targets web,epub
+docpub build --project-root /path/to/project --manifest docs/manifest.yml --targets web,epub
 ```
 
 Native operation uses the Python environment and PATH you provide. The tool runs without Docker or Podman. The checkout is the distribution source.

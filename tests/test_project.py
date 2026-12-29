@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -178,6 +179,14 @@ class OutputTests(unittest.TestCase):
 
 
 class WrapperTests(unittest.TestCase):
+    def test_installed_program_is_called_the_same(self):
+        """A project calls `docpub build ...`, and must not have to know whether that's the wrapper or the installed package."""
+        self.assertRegex((PACKAGE / "pyproject.toml").read_text(), r'(?m)^docpub = "thirdparty_docpub.build:main"$')
+        native = subprocess.run([sys.executable, "-m", "thirdparty_docpub", "build", "--help"], capture_output=True, text=True, check=True).stdout
+        wrapper = subprocess.run(["sh", PACKAGE / "bin/docpub", "--help"], capture_output=True, text=True, check=True).stdout
+        options = lambda text: set(re.findall(r"--[a-z][a-z-]+", text)) - {"--help"}
+        self.assertEqual(options(native), options(wrapper) - {"--engine"})
+
     def test_engine_selection_and_path_translation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
