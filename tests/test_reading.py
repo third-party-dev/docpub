@@ -72,7 +72,7 @@ class ReadingTests(unittest.TestCase):
                          ["About", "1 Part one", "1.1 First", "Twice", "Twice", "1.2 Second", "A table", "2 Part two", "2.1 Third", "Below"])
         home = html.parse(str(out / "web/index.html")).getroot().xpath('//main//ol[@class="toc-list"]/li')
         self.assertEqual([li.get("class") for li in home if not li.text_content().startswith("Inside")],
-                         ["toc-l1", "toc-l1", "toc-l2 toc-chapter", "toc-l3", "toc-l3", "toc-l2 toc-chapter", "toc-l3", "toc-l1", "toc-l2 toc-chapter", "toc-l3"])
+                         ["toc-l1", "toc-l1 toc-part", "toc-l2 toc-chapter", "toc-l3", "toc-l3", "toc-l2 toc-chapter", "toc-l3", "toc-l1 toc-part", "toc-l2 toc-chapter", "toc-l3"])
         self.assertIn("- [1. Part one](#1-part-one)\n- [1.1. First](#11-first)\n", (out / "llms-full.txt").read_text())
 
     def test_a_numbered_page_outside_of_a_part(self):

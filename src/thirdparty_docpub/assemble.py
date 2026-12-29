@@ -442,7 +442,7 @@ def build_outline(book):
                 add_class(h, "no-bookmark")
             book.outline.append(dict(level=lvl, id=h.get("id"), num=num, title=h.get("data-toc"),
                                      skip=skip, part=part.id,
-                                     api=part.kind == "api-page", book_level=lvl + depth + below, below=below))
+                                     api=part.kind == "api-page", book_level=lvl + depth + below, below=below, opener=opener))
         if not part.title:
             part.title = first_title or part.id
 
@@ -617,8 +617,8 @@ def toc_html(book, ext=None, current=None, flat=True):
     lines = ['<ol class="toc-list">']
     for o in items:
         n = f'<span class="num">{o["num"]}</span> ' if o["num"] else ""
-        chapter = " toc-chapter" if o["level"] == 1 and o["below"] else ""
-        lines.append(f'<li class="toc-l{o["book_level"]}{chapter}"><a href="{href(o)}">{n}{_esc(o["title"])}</a></li>')
+        kind = "" if o["level"] > 1 else " toc-part" if o["opener"] else " toc-chapter" if o["below"] else ""
+        lines.append(f'<li class="toc-l{o["book_level"]}{kind}"><a href="{href(o)}">{n}{_esc(o["title"])}</a></li>')
     lines.append("</ol>")
     return "\n".join(lines)
 
