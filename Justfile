@@ -6,6 +6,10 @@ default:
 test *modules:
     ./run-tests.sh {{modules}}
 
+# Links the program into DIR, so that it's in the PATH and other projects find it.
+install dir="~/.local/bin":
+    mkdir -p {{dir}} && ln -sfn "$PWD/bin/docpub" {{dir}}/docpub && ls -l {{dir}}/docpub
+
 # Gets the image, for later work without a network.
 image:
     bin/docpub image

@@ -30,7 +30,7 @@ parts:
   - {id: options, type: html, src: reference/options.html}
 ```
 
-Run the container wrapper from the Docpub checkout, or add its `bin/` to PATH.
+Docpub is a tool of the environment: a project calls `docpub` and doesn't assume where it is. `./do install` in the checkout links it into `~/.local/bin` (`./do install DIR` elsewhere). The program finds its checkout through the link.
 
 ```sh
 docpub build --project-root /path/to/project --manifest docs/manifest.yml --targets web,epub
