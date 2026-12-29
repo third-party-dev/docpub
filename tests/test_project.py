@@ -219,6 +219,8 @@ case " $* " in *' destination '*) printf '/project/outputs/docpub\\n' ;; esac
                 self.assertIn(f"{project}:/project:ro", calls[-1])
                 self.assertRegex(calls[-1], "localhost/docpub:[0-9a-f]{16} build")
                 self.assertIn(":/project/outputs/docpub:rw", calls[-1])
+                # Never with an empty value, at which the PDF and the EPUB stop.
+                self.assertIn("-e SOURCE_DATE_EPOCH ", calls[-1])
             # The image was built once and is an archive now, which another engine loads: nothing is built, or downloaded, again.
             archive, = (root / "cache/images").iterdir()
             self.assertRegex(archive.name, r"^docpub-[0-9a-f]{16}\.tar\.gz$")

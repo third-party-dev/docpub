@@ -151,7 +151,9 @@ check_mount_path "$package"
 uid=$(id -u)
 gid=$(id -g)
 run_image() {
-    set -- -v "$package/src:/opt/docpub/src:ro" -e "SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-}" "$@"
+    # By its name alone, so that it's not there if it isn't set: an empty one stops the PDF and the EPUB.
+    [ -n "${SOURCE_DATE_EPOCH:-}" ] || unset SOURCE_DATE_EPOCH
+    set -- -v "$package/src:/opt/docpub/src:ro" -e SOURCE_DATE_EPOCH "$@"
     if [ "$engine" = podman ] && [ "$uid" -ne 0 ]; then
         "$engine" run --rm --userns keep-id --user "$uid:$gid" -e HOME=/tmp "$@"
     else
