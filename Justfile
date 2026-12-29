@@ -17,3 +17,7 @@ image:
 # The version in every file that has it (tools/versions.txt): major, minor, patch or a version, with --dry-run to only look.
 bump-version *args:
     @python3 tools/bump_version.py {{args}}
+
+# The wheel and the source distribution, in dist/ (or DIST).
+package:
+    ./tools/package.sh

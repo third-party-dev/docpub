@@ -4,3 +4,4 @@ languages = ["python"]
 
 [commands]
 test = "./run-tests.sh"
+package = "./tools/package.sh"
