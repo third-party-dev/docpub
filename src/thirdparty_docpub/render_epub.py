@@ -46,7 +46,8 @@ def render(book, root, build, out):
             style.drop_tree()
         retarget(p.root, book, ".xhtml", p.id)
     byline = " &#183; ".join(_esc(str(value)) for value in
-                            (m.get("author"), f"v{m['version']}" if m.get("version") else None) if value)
+                            (m.get("author"), f"v{m['version']}" if m.get("version") else None, m.get("date"),
+                             f"from {m['revision']}" if m.get("revision") else None) if value)
     ch = {"title.xhtml": (m["title"], XHTML % (_esc(m["title"]),
           f"<div class='titlepage'><h1 class='title'>{_esc(m['title'])}</h1><p class='sub'>{_esc(m.get('subtitle',''))}</p>"
           f"<p class='meta'>{byline}</p></div>"))}

@@ -3,10 +3,12 @@
 <title>{{ title }}</title><link rel="stylesheet" href="style.css"/>
 <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head><body>
-<header class="topbar"><a class="home" href="index.html">{{ meta.title }}</a><button id="theme" type="button" aria-label="Toggle theme">&#9680;</button></header>
+<header class="topbar"><button id="menu" type="button" aria-controls="side" aria-expanded="false">Contents</button><a class="home" href="index.html">{{ meta.title }}</a><button id="theme" type="button" aria-label="Toggle theme">&#9680;</button></header>
 <div class="layout">
-<nav class="side">{{ sidebar }}</nav>
+<nav class="side" id="side" aria-label="Contents">{{ sidebar }}</nav>
+<script>{{ meta.side_script }}</script>
 <main>{{ page_outline }}{{ body }}
 <footer class="pager">{% if prev %}<a href="{{ prev.id }}.html">&larr; {{ prev.title }}</a>{% else %}<span></span>{% endif %}
-{% if next %}<a href="{{ next.id }}.html">{{ next.title }} &rarr;</a>{% endif %}</footer></main>
+{% if next %}<a href="{{ next.id }}.html">{{ next.title }} &rarr;</a>{% endif %}</footer>
+<p class="built">Built {{ meta.date }}{% if meta.revision %} from {{ meta.revision }}{% endif %}</p></main>
 </div><script src="site.js"></script></body></html>

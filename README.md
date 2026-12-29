@@ -1,6 +1,6 @@
 # Docpub
 
-Docpub assembles a project's Markdown, HTML, generated source listings and API reference into static web, Astro/Starlight export, PDF, EPUB, man or GNU Info. A project owns its manifest, authored content and output location. Docpub ships its own renderers, generators, templates and default theme.
+Docpub assembles a project's Markdown, HTML, generated source listings and API reference into static web, Astro/Starlight export, PDF, EPUB, man, GNU Info or one Markdown file for language models. A project owns its manifest, authored content and output location. Docpub ships its own renderers, generators, templates and default theme.
 
 ## Try the example
 
@@ -66,7 +66,7 @@ Native operation uses the Python environment and PATH you provide. The tool runs
 - Part sources, API roots, attachments, custom themes and generator inputs use paths relative to the manifest directory. Local assets resolve from the file that refers to them first, with manifest-directory and manifest `assets/` fallbacks. Site routes in anchor links may be root-relative. Folder parts recursively expand Markdown and HTML in lexical path order. Their IDs include the folder part ID and the slug of the relative filename, including its extension, for example `guide-10-overview-md`. Use explicit part entries for custom order or IDs.
 - Project-root `.publishignore` uses gitignore-style patterns relative to the project root. It applies to explicit and discovered content, including local assets, themes, source listings, API extraction and generator inputs. Ignored discoveries are omitted, and an ignored required reference stops the build with a diagnostic. Listing-specific rules can narrow the selection further. Links through symlinks cannot bypass the project filter. Folder discovery skips directory symlinks. Output and scratch are excluded from content discovery.
 - Requested outputs are rendered in a private per-run workspace before publication. The destination keeps ownership metadata in `.docpub-outputs.json`. Rebuilds replace files owned by each selected target and remove that target's stale files. Unrelated files are preserved, and an existing unowned file at an artifact path is an error. Failed renders leave prior artifacts intact. A destination lock serializes publication. When `--build DIR` is set, the per-run workspace is retained under that directory for debugging.
-- The default targets are PDF, EPUB and web. Select `man` or `info` when the manifest declares the corresponding output entries. The [sample fixture](tests/fixtures/project/docs/manifest.yml) configures all six targets.
+- The default targets are PDF, EPUB and web. `llms` makes one Markdown file, see below. Select `man` or `info` when the manifest declares the corresponding output entries. The [sample fixture](tests/fixtures/project/docs/manifest.yml) configures all targets.
 
 ### Generated content
 
@@ -93,6 +93,29 @@ A block quote that begins with `**The question.**`, `**Rule.**` (or `**Rule 3.**
 
 `theme` in the manifest styles every target. Put `@page` rules and other print styling in a file
 of its own and name it in `print_theme`: EPUB checkers reject them. Both paths are relative to the manifest.
+
+## The sidebar of the web pages
+
+The sidebar folds: a part, its chapters, their sections. At first only the current part and chapter are open. Two buttons fold and unfold all of it, and what the reader
+opened stays so from page to page, as does the position. A page whose title is `<h1 class="part-opener">` begins a part, and the pages up to the next one belong to it. A
+manifest without such pages has its chapters at the top level.
+
+## The date and the revision
+
+The footer of the web pages, the title page of the PDF and the one of the EPUB say on which day the book was built, and from which commit of each repository that has chapters
+of it: "with changes" if one of these chapters wasn't committed. The day comes from `SOURCE_DATE_EPOCH` if that's set. A folder that isn't in a Git repository has no revision.
+
+## One Markdown file for language models
+
+`--targets llms` writes the whole book into `llms-full.txt`. It works with any manifest. Links between chapters lead to headings in the same file, and a line `Source:` under the
+heading of each page names the file it was made from. A picture becomes its alternative text and caption, and the marked bytes of a dump are listed below it. The same input gives
+the same bytes, so there's a revision in it and no date. Two options in the manifest:
+
+```yaml
+llms:
+  out: manual.md              # default: llms-full.txt
+  exclude_parts: [listing]    # links to them become plain text
+```
 
 ## Share chapters between books
 

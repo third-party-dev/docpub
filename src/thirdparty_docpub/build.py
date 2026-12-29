@@ -1,21 +1,24 @@
 """Publish an outer project's documentation to independent artifact paths."""
 
 import argparse
+import os
+import time
 from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 
 import yaml
 
-from . import assemble, plain, render_astro, render_epub, render_info, render_man, render_pdf, render_web, split_listings
+from . import assemble, plain, render_astro, render_epub, render_info, render_llms, render_man, render_pdf, render_web, split_listings
 from .output import publish
 from .project import Project
+from .revision import describe
 
 RESOURCES = Path(__file__).resolve().parent
 CHECKOUT = RESOURCES.parent.parent if RESOURCES.parent.name == "src" else RESOURCES
 RENDERERS = {
     "web": render_web, "astro": render_astro, "pdf": render_pdf,
-    "epub": render_epub, "man": render_man, "info": render_info,
+    "epub": render_epub, "man": render_man, "info": render_info, "llms": render_llms,
 }
 
 
@@ -91,6 +94,17 @@ def build(args, manuals, root, manifest_path, manifest, output):
         project = Project(root, manifest_path, output, scratch or work, manuals)
         manifest["parts"] = list(project.parts(manifest.get("parts")))
         prepared = assemble.prepare(manifest, project.base, project=project, workspace=work / "inputs")
+        inputs = {spec["id"]: (project.base / spec["src"]).resolve() for spec in manifest["parts"] if spec.get("type") in {"md", "html"}}
+        manifest["revision"] = describe(manifest_path, inputs.values())
+        # The day of the build; SOURCE_DATE_EPOCH makes it repeatable.
+        manifest["date"] = time.strftime("%Y-%m-%d", time.gmtime(float(os.environ.get("SOURCE_DATE_EPOCH") or time.time())))
+
+        def source(part):
+            if part.id not in inputs:
+                return None
+            path = inputs[part.id]
+            name = next((name + "/" for name, folder in manuals.items() if path.is_relative_to(folder)), "")
+            return name + project.relative(path).as_posix()
         staged = {}
         for target in targets:
             assemble.ERRORS.clear()
@@ -110,6 +124,8 @@ def build(args, manuals, root, manifest_path, manifest, output):
                     routes = render_astro.Routes(args.astro_prefix, args.astro_base,
                                                  [part.spec for part in book.parts], args.astro_trailing_slash)
                     render(book, RESOURCES, stage, routes)
+                elif target == "llms":
+                    render(book, stage, source=source, revision=manifest["revision"])
                 elif entry is not None:
                     render(book, stage, entry)
                 else:

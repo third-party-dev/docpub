@@ -18,7 +18,7 @@ def render(book, root, build, out):
     css = "\n".join(read(root, "themes", f) for f in ("common.css", "print.css")) + "\n" + theme_css(book, root)
     body = "\n".join(serialize(p.root) for p in book.parts)
     html = Template(read(root, "templates", "print.html.j2")).render(
-        meta=m, css=css, body=body, toc=toc_html(book), date=__import__("time").strftime("%Y-%m-%d"))
+        meta=m, css=css, body=body, toc=toc_html(book))
     os.makedirs(os.path.join(build, "assets"), exist_ok=True)
     for name, src in book.assets.items():
         shutil.copy(src, os.path.join(build, "assets", name))

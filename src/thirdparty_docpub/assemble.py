@@ -446,7 +446,7 @@ def prepare(manifest, root, *, project=None, workspace=None):
 
 def included_for(spec, target):
     targets = spec.get("targets")
-    return not targets or target in targets or (target == "astro" and "web" in targets)
+    return not targets or target in targets or (target in {"astro", "llms"} and "web" in targets)
 
 
 def know_other_books(book, manifest, root):

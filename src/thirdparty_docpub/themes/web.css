@@ -3,9 +3,9 @@ html{color-scheme:light dark;scroll-padding-top:max(3.5rem,10vh)}
 body{margin:0;background:var(--bg);color:var(--fg);font-size:16px}
 .topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:.5em 1.2em;background:var(--panel);border-bottom:1px solid var(--rule);font-family:var(--sans)}
 .topbar .home{font-weight:700;color:var(--fg)}
-#theme{font-size:1.1em;padding:.2em .6em;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer}
+#theme,#menu,.side-tools button{font-size:1.1em;padding:.2em .6em;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer}
 .layout{display:flex;gap:2em;max-width:1200px;margin:0 auto;padding:0 1.2em}
-nav.side{flex:0 0 17em;font:.85em var(--sans);position:sticky;top:3em;align-self:flex-start;max-height:calc(100vh - 4em);overflow:auto;padding-top:1em}
+nav.side{flex:0 0 17em;font:.85em var(--sans);position:sticky;top:3em;align-self:flex-start;max-height:calc(100vh - 4em);overflow:auto}
 nav.side ol,.toc-list{list-style:none;margin:0;padding:0}
 nav.side li{padding:.15em 0}
 nav.side .toc-list > .sidebar-part:not(:first-child){margin-block-start:.7em}
@@ -39,5 +39,14 @@ nav.side details[open] > summary::before { transform: rotate(45deg); }
 .toc-list a[aria-current=page]{font-weight:700}
 main{flex:1;min-width:0;max-width:52em;padding-bottom:4em}
 .pager{display:flex;justify-content:space-between;margin-top:3em;padding-top:1em;border-top:1px solid var(--rule);font-family:var(--sans)}
+.built{color:var(--muted);font:.75em var(--sans)}
 .code{overflow-x:auto}
-@media (max-width:800px){.layout{display:block}nav.side{display:none}}
+#menu{display:none}
+.side-tools{display:flex;gap:.5em;position:sticky;top:0;z-index:1;padding-block:1em .6em;background:var(--bg)}
+.side-tools[hidden]{display:none}
+.side-tools button{flex:1;font:inherit}
+nav.side summary > a{display:inline;padding:0}
+nav.side details > :is(ol, ul){padding-inline-start:1em}
+nav.side details .toc-l2{padding-inline-start:0}
+nav.side .side-group > details > summary{font-weight:700}
+@media (max-width:800px){.layout{display:block}#menu{display:block}nav.side{display:none}nav.side.shown{display:block;position:static;max-height:60vh}}

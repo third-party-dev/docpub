@@ -135,7 +135,7 @@ class ProjectTests(unittest.TestCase):
     def test_all_targets(self):
         from pypdf import PdfReader
 
-        self.build(targets="web,astro,pdf,epub,man,info")
+        self.build(targets="web,astro,pdf,epub,man,info,llms")
         pdf = PdfReader(self.output / "book.pdf")
         self.assertTrue(pdf.outline)
         self.assertIn("reference--options", pdf.named_destinations)
