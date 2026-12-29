@@ -53,7 +53,7 @@ Native operation uses the Python environment and PATH you provide. The tool runs
 
 | Use | Dependencies |
 | --- | --- |
-| Core publisher | Python 3.10+, Griffe 1.15, Jinja2, lxml, markdown-it-py, mdit-py-plugins, pathspec, Pygments, PyYAML and tinycss2. The Python package metadata declares these. |
+| Core publisher | Python 3.10+, which Griffe needs (in the image, as usual, it doesn't matter which Python you have), Griffe 1.15, Jinja2, lxml, markdown-it-py, mdit-py-plugins, pathspec, Pygments, PyYAML and tinycss2. The Python package metadata declares these. |
 | PDF | The `pdf` extra supplies WeasyPrint. Its platform dependencies include Pango, HarfBuzz and fontconfig, with appropriate fonts. The container has DejaVu, Liberation, Vollkorn, STIX, Inter and JetBrains Mono. |
 | GNU Global listing resolver | `gtags` and `global` on PATH. Python listings can use the built-in Python resolver. |
 | man and Info | `mandoc` and `makeinfo`, respectively, on PATH. Use a complete Texinfo installation with its Perl dependencies. |
