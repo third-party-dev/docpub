@@ -1,0 +1,2 @@
+# The files that have the version of this repository, for tools/bump_version.py; for a Cargo.lock with the crate.
+pyproject.toml

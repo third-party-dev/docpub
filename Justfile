@@ -13,3 +13,7 @@ install dir="~/.local/bin":
 # Gets the image, for later work without a network.
 image:
     bin/docpub image
+
+# The version in every file that has it (tools/versions.txt): major, minor, patch or a version, with --dry-run to only look.
+bump-version *args:
+    @python3 tools/bump_version.py {{args}}
